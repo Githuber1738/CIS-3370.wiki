@@ -1,33 +1,40 @@
-# Kitsune Reproduction Wiki
+# IDS Aegis — xNIDS Reproduction Project
 
-Welcome to the Wiki for our CIS 3370 Intrusion Detection Systems capstone project. Our team is currently investigating the reproduction of **Kitsune**, a machine learning-based Network Intrusion Detection System (NIDS).
+## University of the Incarnate Word
+**Course:** CIS 3370 — Intrusion Detection Systems  
+**Semester:** Fall 2026  
+**Team:** Jediah Mayberry, Kennedy Hill, and Isabella Gonzalez
 
-Kitsune uses an ensemble of autoencoders to identify unusual network traffic patterns and detect potential attacks.
+## Introduction
 
-**Research Paper:** [Kitsune: An Ensemble of Autoencoders for Online Network Intrusion Detection](https://arxiv.org/abs/1802.09089)
+IDS Aegis is a cybersecurity research project focused on reproducing the methods presented in *xNIDS: Explaining Deep Learning-based Network Intrusion Detection Systems for Active Intrusion Responses*, published at USENIX Security 2023.
 
-**Dataset:** [Kitsune Network Attack Dataset — UCI](https://archive.ics.uci.edu/dataset/516/kitsune+network+attack+dataset)
+Our project focuses specifically on the Kitsune intrusion detection system using the OS Scan scenario from the Kitsune Network Attack Dataset. The objective is to evaluate the effectiveness of deep learning-based intrusion detection and investigate how explainable artificial intelligence can help identify the network features responsible for anomaly detection.
 
-## Pages
+## Project Status
 
-- [Project Overview](Project-Overview) — Research objectives and reproduction challenges
-- [Setup Instructions](Setup-Instructions) — Environment setup and dependencies
-- [Dataset Notes](Dataset-Notes) — Kitsune dataset information and preprocessing plans
-- [Model Architecture](Model-Architecture) — Kitsune's autoencoder-based intrusion detection approach
-- [Results](Results) — Reproduction findings and comparisons
-- [Team and Roles](Team-and-Roles) — Team responsibilities and contributions
+The team successfully implemented the data ingestion pipeline, autoencoder-based intrusion detection model, and xNIDS-style explanation method.
 
-## Quick Status
+Although the original paper's detection performance could not be reproduced exactly, the team conducted 16 experimental investigations and two additional root-cause diagnostics to identify potential reasons for the performance differences.
 
-- **Current Focus:** Investigating the reproduction of Kitsune
-- **Selected Dataset:** Kitsune Network Attack Dataset (UCI)
-- **Current Phase:** Research and feasibility assessment
-- **Primary Challenge:** Evaluating the role of device-specific information, including MAC addresses
-- **Reproduction Status:** Not yet confirmed
-- **Future Goals:** Evaluate reproduction feasibility and explore potential improvements
+The results provide valuable insight into the limitations of anomaly detection, training data coverage, and explainability in network security.
 
-## Project Updates
+## Wiki Navigation
 
-**November 2026:** Our team shifted its primary research focus from the previous xNIDS/CIC-DoS2017 approach to investigating Kitsune. We are currently reviewing the original research, dataset, and implementation requirements to determine whether reproduction is feasible.
+- [[Project Overview](https://github.com/Githuber1738/CIS-3370/wiki/Home/Project-Overview)](Project-Overview)
+- [[Dataset Notes](https://github.com/Githuber1738/CIS-3370/wiki/Home/Dataset-Notes)](Dataset-Notes)
+- [[Model Architecture](https://github.com/Githuber1738/CIS-3370/wiki/Home/Model-Architecture)](Model-Architecture)
+- [[Setup Instructions](https://github.com/Githuber1738/CIS-3370/wiki/Home/Setup-Instructions)](Setup-Instructions)
+- [[Results](https://github.com/Githuber1738/CIS-3370/wiki/Home/Results)](Results)
+- [[Improvement Experiments](https://github.com/Githuber1738/CIS-3370/wiki/Home/Improvement-Experiments)](Improvement-Experiments)
+- [[Explanation Fidelity](https://github.com/Githuber1738/CIS-3370/wiki/Home/Explanation-Fidelity)](Explanation-Fidelity)
+- [[Troubleshooting](https://github.com/Githuber1738/CIS-3370/wiki/Home/Troubleshooting)](Troubleshooting)
+- [[Team and Roles](https://github.com/Githuber1738/CIS-3370/wiki/Home/Team-and-Roles)](Team-and-Roles)
+- [[Conclusion and Future Work](https://github.com/Githuber1738/CIS-3370/wiki/Home/Conclusion-and-Future-Work)](Conclusion-and-Future-Work)
+- [[References](https://github.com/Githuber1738/CIS-3370/wiki/Home/References)](References)
 
-This Wiki will be updated as our team progresses through dataset preparation, implementation, testing, and evaluation.
+## Project Resources
+
+- [[GitHub Repository](https://github.com/Githuber1738/CIS-3370)](https://github.com/Githuber1738/CIS-3370)
+- [[Original xNIDS Research Paper](https://www.usenix.org/conference/usenixsecurity23/presentation/wei-feng)](https://www.usenix.org/conference/usenixsecurity23/presentation/wei-feng)
+- [[Final Presentation](https://github.com/Githuber1738/CIS-3370/blob/main/Project_Aegis_Final.pptx)](https://github.com/Githuber1738/CIS-3370/blob/main/Project_Aegis_Final.pptx)
