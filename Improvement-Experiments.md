@@ -1,71 +1,233 @@
-<h1><span>Improvement Experiments</span></h1><h2><span>Purpose</span></h2><p><span>Following the initial reproduction, the team conducted additional experiments to investigate the performance gap between the reproduced model and the original xNIDS research paper.</span></p><p><span>A total of 16 experimental investigations were completed, consisting of six replication experiments, nine improvement experiments, and one fixed-FPR evaluation.</span></p><h2><span>Replication Experiments</span></h2>
-Experiment | Approach | Finding
--- | -- | --
-1 | Resampling benign training data | Reduced false positives but severely reduced recall
-2 | Training epoch sweep | Changing training duration did not resolve the performance gap
-3 | Isolation Forest | Alternative anomaly detection algorithm did not improve performance
-4 | Ensemble autoencoders | Per-channel reconstruction did not meaningfully improve detection
-5 | Supervised hybrid model | Label-based classification did not resolve feature overlap
-6 | Original KitNET implementation | Original algorithm did not reproduce the published performance
 
-<h2><span>Fixed-FPR Experiment</span></h2><p><span>The final evaluation protocol investigation measured recall at a false-positive rate of 0.001.</span></p><p><span>At this operating point, recall decreased to approximately 1.91%, demonstrating that threshold adjustment alone could not reproduce the published performance.</span></p><h2><span>Reproducibility Corrections</span></h2><p><span>The team identified that TensorFlow training was not initially deterministic.</span></p><p><span>After implementing random seeding and deterministic operations, the LSTM models using window sizes of 5 and 15 produced nearly identical results.</span></p><p><span>The earlier conclusion that increasing the window size independently caused worse performance was therefore withdrawn.</span></p><h2><span>Overall Findings</span></h2><p><span>The experiments investigated training data composition, model architecture, alternative algorithms, temporal modeling, feature engineering, supervision, and threshold selection.</span></p><p><span>Although individual experiments produced different trade-offs, none successfully reproduced the original research benchmarks.</span></p><p><span>The collective evidence suggests that statistical overlap between benign and malicious observations is a major limitation of the evaluated feature representation and experimental setup.</span></p><p><span>This does not establish that reproduction is impossible under every potential approach. Further investigation involving raw packet data or alternative feature extraction may provide additional information.</span></p><h2><span>Supporting Documentation</span></h2><ul><li><p><a href="https://github.com/Githuber1738/CIS-3370/blob/main/Kitsune_Replication.md"><span>Replication Experiments</span></a></p></li><li><p><a href="https://github.com/Githuber1738/CIS-3370/blob/main/Kitsune_Improvement.md"><span>Improvement Experiments</span></a></p></li></ul># Improvement Experiments
+# Improvement Experiments
 
-## Purpose
+## Overview
 
-Following the initial reproduction, the team conducted additional experiments to investigate the performance gap between the reproduced model and the original xNIDS research paper.
+Following the baseline reproduction of the Kitsune detector evaluated in the xNIDS research paper, Project IDS Aegis conducted nine additional improvement experiments.
 
-A total of 16 experimental investigations were completed, consisting of six replication experiments, nine improvement experiments, and one fixed-FPR evaluation.
+The primary objective was to reduce false positives while maintaining high recall and improving precision.
 
-## Replication Experiments
+Unlike the replication experiments, these experiments intentionally introduced modifications to the original methodology.
 
-| Experiment | Approach | Finding |
-|---|---|---|
-| 1 | Resampling benign training data | Reduced false positives but severely reduced recall |
-| 2 | Training epoch sweep | Changing training duration did not resolve the performance gap |
-| 3 | Isolation Forest | Alternative anomaly detection algorithm did not improve performance |
-| 4 | Ensemble autoencoders | Per-channel reconstruction did not meaningfully improve detection |
-| 5 | Supervised hybrid model | Label-based classification did not resolve feature overlap |
-| 6 | Original KitNET implementation | Original algorithm did not reproduce the published performance |
+## Performance Benchmarks
 
-## Improvement Experiments
+| Metric | Original xNIDS Paper | Reproduced Baseline |
+| --- | ---: | ---: |
+| Precision | 95.68% | 50.03% |
+| Recall | 99.72% | 100.00% |
+| False Positive Rate | 0.10% | 10.38% |
 
-| ID | Approach | Finding |
-|---|---|---|
-| IMP-01 | Synthetic data augmentation | No meaningful improvement |
-| IMP-02 | LSTM sequence model, window size 5 | Higher false-positive rate |
-| IMP-03 | Explanation-informed post-filter | No meaningful improvement |
-| IMP-04 | Ratio-based post-filter | Slightly reduced false positives at the cost of recall |
-| IMP-05 | Targeted data augmentation | No meaningful improvement |
-| IMP-06 | LSTM sequence model, window size 15 | Higher false-positive rate |
-| IMP-07 | Differential feature transformation | Removed important sustained attack signals |
-| IMP-08 | Conditional autoencoder | Context conditioning did not resolve the overlap |
-| IMP-09 | Adaptive local threshold | Threshold adaptation reduced detection effectiveness |
+Although the baseline detected every attack observation, its elevated false-positive rate demonstrated the need for further investigation.
 
-## Fixed-FPR Experiment
+## Round 1: Initial Improvement Strategies
 
-The final evaluation protocol investigation measured recall at a false-positive rate of 0.001.
+### IMP-01: Synthetic Data Augmentation
 
-At this operating point, recall decreased to approximately 1.91%, demonstrating that threshold adjustment alone could not reproduce the published performance.
+Synthetic benign observations were generated by adding Gaussian noise to existing training data.
+
+The objective was to improve the model's ability to recognize variations in normal network behavior.
+
+The experiment produced no meaningful improvement in detection performance.
+
+### IMP-02: Sequence-Based Modeling
+
+An LSTM autoencoder with a five-observation sliding window was implemented to determine whether temporal context could distinguish malicious traffic from attack-adjacent benign traffic.
+
+The experiment produced a higher false-positive rate than the baseline.
+
+### IMP-03: Explanation-Informed Post-Filtering
+
+A secondary filtering rule was introduced to suppress alerts when only the MAC-IP channel demonstrated elevated reconstruction error.
+
+The rule did not activate because flagged observations generally demonstrated elevated reconstruction errors across multiple channels.
+
+Detection performance remained unchanged.
+
+## Round 2: Refined Improvement Strategies
+
+### IMP-04: Ratio-Based Post-Filtering
+
+The filtering strategy was modified to compare MAC-IP reconstruction error against the highest reconstruction error among the remaining channels.
+
+The initial experiment reduced false positives but introduced approximately the same number of false negatives.
+
+Subsequent clean-checkout testing produced a different cutoff and almost no filtering effect.
+
+Neither result demonstrated a reliable way to distinguish benign traffic from attacks.
+
+### IMP-05: Targeted Data Augmentation
+
+Synthetic training observations were generated using measured differences between ordinary benign traffic and benign traffic occurring during the attack period.
+
+On a held-out evaluation subset of 71,848 observations, the number of false positives decreased from 32,835 to 32,831.
+
+This difference of four observations demonstrated no meaningful improvement.
+
+### IMP-06: Extended Sequence Modeling
+
+The LSTM observation window was increased from five to fifteen observations.
+
+Initially, the larger window appeared to produce substantially worse results.
+
+However, deterministic testing demonstrated that both window sizes produced nearly identical results.
+
+The original conclusion that a larger window caused worse performance was retracted.
+
+## Round 3: Alternative Feature and Context Strategies
+
+### IMP-07: Differential Feature Transformation
+
+The model was trained using differences between consecutive feature observations rather than their absolute values.
+
+Although this approach significantly reduced the false-positive rate, recall also collapsed.
+
+The transformation removed important attack-related information along with benign network disturbances.
+
+### IMP-08: Conditional Autoencoder
+
+The autoencoder received additional contextual information calculated from the rolling mean of the previous 50 observations.
+
+Because this information was derived from the same 115 features already used by the detector, it did not provide sufficiently independent information.
+
+The experiment did not meaningfully improve detection performance.
+
+## Round 4: Adaptive Thresholding
+
+### IMP-09: Adaptive Local Threshold
+
+The fixed anomaly threshold was replaced with a rolling threshold calculated from recent reconstruction errors.
+
+During periods of sustained elevated reconstruction error, the adaptive threshold increased alongside the attack activity.
+
+This reduced the detector's sensitivity to actual attacks and performed worse than the static baseline at comparable false-positive rates.
+
+## Experiment Results
+
+| Experiment | Strategy | Precision | Recall | FPR |
+| --- | --- | ---: | ---: | ---: |
+| Baseline | Dense autoencoder | 50.03% | 100.00% | 10.38% |
+| IMP-01 | Synthetic augmentation | 49.97% | 100.00% | 10.40% |
+| IMP-02 | LSTM, window 5 | 27.66% | 100.00% | 27.19% |
+| IMP-03 | Channel post-filter | 50.01% | 100.00% | 10.39% |
+| IMP-04 | Ratio-based post-filter | 50.02% | 96.20% | 9.99% |
+| IMP-05 | Targeted augmentation | 50.04% | 100.00% | 10.38% |
+| IMP-06 | LSTM, window 15 | 27.66% | 100.00% | 27.18% |
+| IMP-07 | Differential features | 33.68% | 2.99% | 0.61% |
+| IMP-08 | Conditional autoencoder | 48.16% | 100.00% | 11.19% |
+| IMP-09 | Adaptive threshold, k=2 | 5.68% | 2.45% | 4.23% |
+
+The table includes corrected deterministic results for the baseline, IMP-02, IMP-06, and IMP-08, alongside historical results for the other experiments. Recall values are rounded to two decimal places.
+
+Environment-dependent variations for IMP-04 and IMP-09 are documented below.
+
+## Fixed False-Positive Rate Evaluation
+
+Additional testing evaluated detection performance at the original paper's target false-positive rate of 0.10%.
+
+| Approach | FPR | Recall |
+| --- | ---: | ---: |
+| Original xNIDS benchmark | 0.10% | 99.72% |
+| Reproduced baseline | 0.10% | 1.91% |
+| IMP-07 | 0.10% | 0.42% |
+| IMP-08 | 0.10% | 1.02% |
+| IMP-09, clean-checkout result | 0.10% | 0.32% |
+
+These results demonstrate that reducing false positives to the published target substantially reduced the detector's ability to identify attacks.
+
+## Root-Cause Diagnostics
+
+### Diagnostic A: Label Granularity
+
+The team investigated whether the elevated false-positive rate resulted from the dataset's labeling structure.
+
+The attack period contained 34,069 separate attack runs across a span of 261,921 observations, with approximately 25% labeled as attacks.
+
+This demonstrated that the dataset did not simply label every observation within the attack period as malicious.
+
+The findings support the interpretation that the elevated false-positive rate represents a detector limitation rather than a blanket attack-window labeling artifact.
+
+### Diagnostic B: Entity Aggregation
+
+The team investigated whether observations could be grouped by individual network devices or communication flows.
+
+However, the processed dataset did not contain raw IP addresses, MAC addresses, or other entity identifiers.
+
+This prevented direct entity-level aggregation using the available features.
 
 ## Reproducibility Corrections
 
-The team identified that TensorFlow training was not initially deterministic.
+The team identified inconsistencies caused by unseeded TensorFlow training.
 
-After implementing random seeding and deterministic operations, the LSTM models using window sizes of 5 and 15 produced nearly identical results.
+The affected experiments were updated to include:
 
-The earlier conclusion that increasing the window size independently caused worse performance was therefore withdrawn.
+- A fixed random seed of 42.
+- Keras random seed configuration.
+- TensorFlow deterministic operations.
 
-## Overall Findings
+Following these corrections, IMP-02 and IMP-06 produced nearly identical results.
 
-The experiments investigated training data composition, model architecture, alternative algorithms, temporal modeling, feature engineering, supervision, and threshold selection.
+The original claim that increasing the LSTM window size caused worse performance was retracted.
 
-Although individual experiments produced different trade-offs, none successfully reproduced the original research benchmarks.
+The ASGL intercept correction also established that IP, rather than MAC-IP, demonstrated the highest average feature importance for the examined samples.
 
-The collective evidence suggests that statistical overlap between benign and malicious observations is a major limitation of the evaluated feature representation and experimental setup.
+The measured IMP-03 and IMP-04 results remain valid because these experiments used channel reconstruction errors rather than the misaligned explanation coefficients.
 
-This does not establish that reproduction is impossible under every potential approach. Further investigation involving raw packet data or alternative feature extraction may provide additional information.
+## Clean-Checkout Reproducibility
 
-## Supporting Documentation
+Clean-checkout testing conducted on November 30, 2026, identified environment-dependent numerical variations in IMP-04 and IMP-09.
 
-- [[Replication Experiments](https://github.com/Githuber1738/CIS-3370/blob/main/Kitsune_Replication.md)](https://github.com/Githuber1738/CIS-3370/blob/main/Kitsune_Replication.md)
-- [[Improvement Experiments](https://github.com/Githuber1738/CIS-3370/blob/main/Kitsune_Improvement.md)](https://github.com/Githuber1738/CIS-3370/blob/main/Kitsune_Improvement.md)
+For IMP-04, the ratio cutoff changed from 1.057 to 0.959, resulting in only two suppressed alerts instead of the original 4,991.
+
+For IMP-09, the clean-checkout results at k=2 were:
+
+| Metric | Clean-Checkout Result |
+| --- | ---: |
+| Precision | 6.32% |
+| Recall | 1.87% |
+| False Positive Rate | 2.88% |
+
+At k=6.0, IMP-09 achieved a false-positive rate of 0.10%, precision of 24.70%, and recall of 0.32%.
+
+These variations did not change the overall experimental conclusions but demonstrated the importance of documenting software versions and numerical environments.
+
+## Overall Experimental Summary
+
+| Category | Total |
+| --- | ---: |
+| Replication experiments | 6 |
+| Improvement experiments | 9 |
+| Fixed-FPR protocol evaluation | 1 |
+| Total experiments | 16 |
+| Additional root-cause diagnostics | 2 |
+
+The experimental results consistently indicated that benign and malicious traffic during the attack period exhibited overlapping statistical characteristics.
+
+None of the tested modifications meaningfully closed the performance gap between the reproduced detector and the original xNIDS benchmarks.
+
+## Future Improvement Opportunities
+
+Future research could investigate:
+
+- Extracting additional features from raw packet captures.
+- Incorporating independent network context.
+- Investigating entity-level and flow-level network behavior.
+- Evaluating alternative feature representations.
+- Fitting preprocessing transformations exclusively on training data.
+
+These approaches may provide information beyond the existing 115-feature representation.
+
+## Conclusion
+
+Although the improvement experiments did not reproduce or surpass the published xNIDS benchmarks, they provided valuable insight into the limitations of the reproduced Kitsune detector.
+
+The findings suggest that the primary challenge under the tested conditions is the overlap between benign and malicious traffic within the available feature representation rather than a single model configuration or training parameter.
+
+This project demonstrates the importance of systematic experimentation, reproducibility, transparent reporting, and documenting negative results in cybersecurity research.
+
+## Related Documentation
+
+- [Kitsune Improvement Report](https://github.com/Githuber1738/CIS-3370/blob/main/Kitsune_Improvement.md)
+- [Kitsune Replication Report](https://github.com/Githuber1738/CIS-3370/blob/main/Kitsune_Replication.md)
+- [Explanation Fidelity Report](https://github.com/Githuber1738/CIS-3370/blob/main/Kitsune_Explanation_Fidelity.md)
+- [Results](https://github.com/Githuber1738/CIS-3370/wiki/Results)
+- [Home](https://github.com/Githuber1738/CIS-3370/wiki)
