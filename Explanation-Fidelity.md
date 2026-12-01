@@ -1,81 +1,156 @@
-<h1><span>Explanation Fidelity and Sparsity</span></h1><h2><span>Explainable Intrusion Detection</span></h2><p><span>A major objective of the xNIDS framework is to explain why a deep learning-based intrusion detection system classifies network activity as anomalous.</span></p><p><span>The team implemented an explanation pipeline that evaluates the importance of individual network features and feature groups.</span></p><h2><span>Explanation Methodology</span></h2><p><span>The explanation pipeline uses the following techniques:</span></p><ol start="1"><li><p><span>Relevant history identification.</span></p></li><li><p><span>Feature perturbation through randomized sampling.</span></p></li><li><p><span>Reconstruction error evaluation.</span></p></li><li><p><span>Sparse-group-lasso regression.</span></p></li><li><p><span>Feature importance calculation.</span></p></li></ol><p><span>Sparse-group-lasso regression produces coefficients representing the estimated contribution of individual features to the model's reconstruction error.</span></p><h2><span>Evaluation Population</span></h2><p><span>The explanation evaluation was conducted using 50 selected observations.</span></p>
-Sample Category | Number
--- | --
-Correctly detected attack observations | 20
-Correctly classified benign observations inside the attack period | 15
-Correctly classified benign observations outside the attack period | 15
-Total | 50
 
-<p><span>These results should not be interpreted as evidence that the reproduced explanation framework outperformed the original research. The underlying detector performance differs substantially, and the evaluation uses a smaller sample population.</span></p><h2><span>Feature Importance Findings</span></h2><p><span>Following correction of a coefficient-alignment issue, the IP feature group demonstrated the highest average importance.</span></p><p><span>At the individual-feature level, two IP-to-IP features demonstrated the largest coefficients:</span></p><ul><li><p><span>feature_58</span></p></li><li><p><span>feature_77</span></p></li></ul><p><span>True-positive and false-positive observations exhibited similar feature importance patterns, providing additional evidence of statistical similarities between benign and malicious traffic.</span></p><h2><span>Limitations</span></h2><p><span>A comparison against alternative explanation frameworks such as SHAP or LIME was deferred due to project scope and time constraints.</span></p><h2><span>Supporting Documentation</span></h2><p><a href="https://github.com/Githuber1738/CIS-3370/blob/main/Kitsune_Explanation_Fidelity.md"><span>Explanation Fidelity and Sparsity Report</span></a></p># Explanation Fidelity and Sparsity
+# Explanation Fidelity
 
-## Explainable Intrusion Detection
+## Overview
 
-A major objective of the xNIDS framework is to explain why a deep learning-based intrusion detection system classifies network activity as anomalous.
+The explanation fidelity component of Project IDS Aegis evaluates how effectively the xNIDS explanation framework identifies the features responsible for the Kitsune autoencoder's anomaly predictions.
 
-The team implemented an explanation pipeline that evaluates the importance of individual network features and feature groups.
+The evaluation focuses on two metrics from the original xNIDS research paper:
 
-## Explanation Methodology
+- Average Descriptive Accuracy (ADA)
+- Mass Around Zero (MAZ)
 
-The explanation pipeline uses the following techniques:
+These experiments were performed using the existing trained baseline autoencoder without retraining the model.
 
-1. Relevant history identification.
-2. Feature perturbation through randomized sampling.
-3. Reconstruction error evaluation.
-4. Sparse-group-lasso regression.
-5. Feature importance calculation.
+## Explanation Method
 
-Sparse-group-lasso regression produces coefficients representing the estimated contribution of individual features to the model's reconstruction error.
+The project uses a sparse-group-lasso explanation method to identify influential network traffic features.
 
-## Evaluation Population
+The explanation pipeline assigns importance coefficients to individual features and evaluates their contributions across the five traffic-channel groups.
 
-The explanation evaluation was conducted using 50 selected observations.
+The goal is to understand why the detector flags certain observations as anomalous and whether those explanations accurately represent the detector's behavior.
 
-| Sample Category | Number |
-|---|---:|
-| Correctly detected attack observations | 20 |
-| Correctly classified benign observations inside the attack period | 15 |
-| Correctly classified benign observations outside the attack period | 15 |
+## Evaluation Sample
+
+A stratified sample of 50 observations was selected for the fidelity and sparsity evaluation.
+
+| Sample Category | Number of Observations |
+| --- | ---: |
+| Correctly detected attacks | 20 |
+| Correctly classified benign traffic inside the attack period | 15 |
+| Correctly classified benign traffic outside the attack period | 15 |
 | Total | 50 |
+
+This evaluation uses a representative sample rather than the full-dataset average reported in the original paper.
 
 ## Average Descriptive Accuracy (ADA)
 
-ADA evaluates whether removing highly ranked features changes the detector's classification.
+ADA measures whether removing the most important features changes the detector's classification.
 
-A lower ADA curve indicates that removing important features more effectively changes anomalous predictions.
+The evaluation process included:
 
-The reproduced ADA curve remained at 100% across the evaluated feature removal range. The reconstruction errors remained substantially above the anomaly threshold even after the ten highest-ranked features were removed.
+1. Selecting correctly detected attack observations.
+2. Ranking features according to their explanation coefficients.
+3. Setting the top-ranked features to zero.
+4. Recalculating reconstruction errors.
+5. Measuring the percentage of observations that remained anomalous.
+
+A lower ADA value indicates that removing important features more effectively changes the detector's classification.
 
 ## Mass Around Zero (MAZ)
 
-MAZ evaluates explanation sparsity by measuring how strongly feature importance coefficients are concentrated near zero.
+MAZ measures the sparsity of the explanation coefficients.
 
-Higher MAZ values indicate greater sparsity in the explanation coefficients.
+The coefficients are normalized and evaluated to determine how much of their distribution is concentrated near zero.
 
-## Evaluation Results
+A higher MAZ value indicates greater sparsity, meaning that the explanation assigns relatively low importance to many features.
 
-| Metric | Reproduced Result | Original Paper |
-|---|---:|---:|
+However, greater sparsity does not necessarily indicate greater explanation fidelity.
+
+## Experimental Results
+
+| Evaluation Metric | Project Result | Original xNIDS Result |
+| --- | ---: | ---: |
 | ADA AUC | 1.000 | 0.316 |
+| Benign anomalous rate inside attack period | 1.000 | 0.239 combined |
+| Benign anomalous rate outside attack period | 1.000 | 0.239 combined |
 | MAZ AUC | 0.817 | 0.774 |
-| Benign Anomalous Rate | 1.000 | 0.239 |
 
-These results should not be interpreted as evidence that the reproduced explanation framework outperformed the original research. The underlying detector performance differs substantially, and the evaluation uses a smaller sample population.
+The ADA remained at 100% after removing up to ten of the most important features.
 
-## Feature Importance Findings
+Although the MAZ result was comparable to the original paper, the ADA result demonstrated a significant difference in explanation fidelity.
 
-Following correction of a coefficient-alignment issue, the IP feature group demonstrated the highest average importance.
+## Reconstruction Error Analysis
 
-At the individual-feature level, two IP-to-IP features demonstrated the largest coefficients:
+Further investigation examined the reconstruction errors before and after modifying the most important features.
+
+| Measurement | Approximate Value |
+| --- | ---: |
+| Anomaly threshold | 0.00076 |
+| Original attack reconstruction error | 0.173 |
+| Attack error after removing top 10 features | 0.160 |
+| Original benign reconstruction error | 0.00011 |
+| Benign error after replacing top 10 features | 0.053 |
+
+The original attack reconstruction error was approximately 226 times greater than the anomaly threshold.
+
+Even after removing the ten most important features, the reconstruction error remained approximately 210 times greater than the threshold.
+
+For benign observations, replacing the ten most important features with corresponding values from the nearest anomaly sample increased the reconstruction error to approximately 69 times the threshold.
+
+These findings indicate that the detector's elevated reconstruction errors were distributed across many features rather than concentrated within a small subset.
+
+## ASGL Intercept Bug
+
+During the explanation evaluation, the team identified a bug involving the ASGL sparse-group-lasso solver.
+
+The solver returned 116 coefficients because the intercept was included alongside the 115 feature coefficients.
+
+The original implementation incorrectly treated all 116 coefficients as feature coefficients.
+
+This caused:
+
+- Incorrect feature-to-coefficient alignment.
+- Incorrect traffic-channel importance calculations.
+- The final feature to be excluded from the group calculations.
+
+The issue was corrected by removing the intercept before assigning the remaining 115 coefficients to their corresponding features.
+
+## Corrected Feature Importance
+
+After correcting the intercept alignment, the IP channel demonstrated the highest average feature importance for the examined true-positive and false-positive samples.
+
+However, individual-feature analysis identified two IP-to-IP features as the most influential:
 
 - feature_58
 - feature_77
 
-True-positive and false-positive observations exhibited similar feature importance patterns, providing additional evidence of statistical similarities between benign and malicious traffic.
+The group-level and individual-feature findings are not contradictory. Group-level importance measures average importance across an entire channel, while individual-feature importance identifies the strongest individual coefficients.
+
+The true-positive and false-positive samples also demonstrated substantial overlap in their most important features.
+
+This supports the project's finding that certain benign and malicious observations exhibit similar statistical characteristics.
 
 ## Limitations
 
-A comparison against alternative explanation frameworks such as SHAP or LIME was deferred due to project scope and time constraints.
+The explanation fidelity results must be interpreted in the context of the baseline detector's performance.
 
-## Supporting Documentation
+Because the reproduced detector did not achieve the same detection performance as the original xNIDS evaluation, the explanation metrics are not directly equivalent to the published results.
 
-[[Explanation Fidelity and Sparsity Report](https://github.com/Githuber1738/CIS-3370/blob/main/Kitsune_Explanation_Fidelity.md)](https://github.com/Githuber1738/CIS-3370/blob/main/Kitsune_Explanation_Fidelity.md)
+Additional limitations include:
+
+- Evaluation using a sample of 50 observations rather than the complete dataset.
+- Reconstruction errors distributed across numerous features.
+- Large differences between reconstruction errors and the anomaly threshold.
+- Limited ability to distinguish benign and malicious observations during the attack period.
+
+A comparison against alternative explanation methods such as SHAP and LIME was explicitly deferred and was not performed.
+
+## Conclusion
+
+The explanation pipeline successfully generated feature-importance coefficients and enabled the evaluation of explanation fidelity and sparsity.
+
+However, removing the most important features did not reduce reconstruction errors enough to change the detector's classifications.
+
+The results reinforce the findings from the replication and improvement experiments: elevated reconstruction errors during the attack period are distributed across many features, making it difficult to isolate a small subset responsible for the anomaly predictions.
+
+Although the original published fidelity results were not reproduced, the evaluation provided valuable insight into the behavior and limitations of the reproduced detector.
+
+## Related Documentation
+
+- [Explanation Fidelity Report](https://github.com/Githuber1738/CIS-3370/blob/main/Kitsune_Explanation_Fidelity.md)
+- [Replication Report](https://github.com/Githuber1738/CIS-3370/blob/main/Kitsune_Replication.md)
+- [Improvement Report](https://github.com/Githuber1738/CIS-3370/blob/main/Kitsune_Improvement.md)
+- [Explanation Source Code](https://github.com/Githuber1738/CIS-3370/tree/main/src/explain)
+- [Original xNIDS Research Paper](https://www.usenix.org/conference/usenixsecurity23/presentation/wei-feng)
+- [Home](https://github.com/Githuber1738/CIS-3370/wiki)
