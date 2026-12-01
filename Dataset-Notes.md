@@ -1,51 +1,46 @@
-<h1><span>Dataset Notes</span></h1><h2><span>Dataset Selection</span></h2><p><span>The final project uses the Kitsune Network Attack Dataset, specifically the OS Scan attack scenario.</span></p><p><span>This scenario was selected after reviewing the original xNIDS reference implementation, which uses the OS Scan dataset for its Kitsune evaluation.</span></p><h2><span>Dataset Source</span></h2><p><span>The dataset was obtained through the Kaggle mirror of the original Kitsune Network Attack Dataset.</span></p><p><a href="https://www.kaggle.com/datasets/ymirsky/network-attack-dataset-kitsune"><span>Download the Kitsune Dataset</span></a></p><p><span>Only the feature and label files required for the OS Scan scenario were downloaded.</span></p><ul><li><p><span>OS_Scan_dataset.csv</span></p></li><li><p><span>OS_Scan_labels.csv</span></p></li></ul><h2><span>Dataset Characteristics</span></h2>
-Characteristic | Value
--- | --
-Total observations | 1,697,851
-Input features | 115
-Benign observations | 1,632,151
-Attack observations | 65,700
-Classification type | Binary
-Benign label | 0
-Attack label | 1
 
-<p><span>The training dataset contains only benign traffic, allowing the autoencoder to learn normal network behavior.</span></p><h2><span>Data Preprocessing</span></h2><p><span>The preprocessing pipeline includes:</span></p><ol start="1"><li><p><span>Loading the headerless feature dataset.</span></p></li><li><p><span>Assigning consistent feature names.</span></p></li><li><p><span>Loading binary classification labels.</span></p></li><li><p><span>Verifying that feature and label row counts match.</span></p></li><li><p><span>Applying RobustScaler and MinMaxScaler.</span></p></li><li><p><span>Separating training and testing observations chronologically.</span></p></li></ol><p><span>The team corrected a row-alignment issue identified in the original reference implementation by explicitly loading the feature file without a header.</span></p><p><span>The final baseline fits the scalers using combined training and testing features to prevent extreme numerical extrapolation. This introduces exposure to the test feature distribution and is acknowledged as a methodological limitation.</span></p><h2><span>Dataset Limitations</span></h2><p><span>The processed feature dataset does not contain raw source or destination IP addresses, MAC addresses, or packet-level identifiers.</span></p><p><span>Additionally, benign traffic occurring during the attack period exhibits statistical similarities to malicious traffic. This overlap makes distinguishing the two classes difficult for the evaluated models.</span></p><h2><span>Relevant Files</span></h2><ul><li><p><code><span>src/ingestion/kitsune.py</span></code></p></li><li><p><code><span>config/config.yaml</span></code></p></li><li><p><code><span>scripts/download_kitsune.sh</span></code></p></li></ul># Dataset Notes
+# Dataset Notes
 
-## Dataset Selection
+## Dataset Overview
 
-The final project uses the Kitsune Network Attack Dataset, specifically the OS Scan attack scenario.
+Project IDS Aegis uses the Kitsune Network Attack Dataset, specifically the OS Scan scenario, to reproduce the intrusion detection and explanation methods evaluated in the xNIDS research paper.
 
-This scenario was selected after reviewing the original xNIDS reference implementation, which uses the OS Scan dataset for its Kitsune evaluation.
+The OS Scan scenario was selected because it is the dataset used in the original xNIDS reference implementation for evaluating Kitsune.
 
 ## Dataset Source
 
-The dataset was obtained through the Kaggle mirror of the original Kitsune Network Attack Dataset.
+The dataset was obtained through the Kaggle mirror of the Kitsune Network Attack Dataset.
 
-[[Download the Kitsune Dataset](https://www.kaggle.com/datasets/ymirsky/network-attack-dataset-kitsune)](https://www.kaggle.com/datasets/ymirsky/network-attack-dataset-kitsune)
+- [Kitsune Dataset - Kaggle](https://www.kaggle.com/datasets/ymirsky/network-attack-dataset-kitsune)
+- [Original xNIDS Repository](https://github.com/CactiLab/code-xNIDS)
 
-Only the feature and label files required for the OS Scan scenario were downloaded.
+Only the OS Scan feature and label files were required for this reproduction.
 
-- OS_Scan_dataset.csv
-- OS_Scan_labels.csv
+| File | Purpose |
+| --- | --- |
+| OS_Scan_dataset.csv | Contains the network traffic features |
+| OS_Scan_labels.csv | Contains the corresponding classification labels |
 
 ## Dataset Characteristics
 
 | Characteristic | Value |
-|---|---:|
+| --- | --- |
 | Total observations | 1,697,851 |
-| Input features | 115 |
-| Benign observations | 1,632,151 |
-| Attack observations | 65,700 |
-| Classification type | Binary |
+| Features per observation | 115 |
+| Attack scenario | OS Scan |
+| Total benign observations | 1,632,151 |
+| Total attack observations | 65,700 |
 | Benign label | 0 |
 | Attack label | 1 |
 
+The dataset contains precomputed statistical features representing network traffic behavior rather than raw packet contents.
+
 ## Feature Groups
 
-Kitsune represents network traffic using statistical features calculated across multiple time windows.
+The 115 features are organized into five traffic-channel groups.
 
 | Feature Group | Number of Features |
-|---|---:|
+| --- | --- |
 | MAC-IP | 15 |
 | IP | 15 |
 | Jitter | 15 |
@@ -53,42 +48,58 @@ Kitsune represents network traffic using statistical features calculated across 
 | Socket-to-Socket | 35 |
 | Total | 115 |
 
-The processed dataset contains statistical representations of network behavior rather than raw packet information.
+These features represent network traffic statistics calculated across five time windows.
 
 ## Training and Testing Split
 
-The dataset was divided chronologically to follow the experimental setup described in the xNIDS reference implementation.
+The dataset was divided chronologically to follow the experimental setup used in the original research.
 
-| Dataset | Total Rows | Benign | Attack |
-|---|---:|---:|---:|
+| Dataset | Total Observations | Benign | Attack |
+| --- | ---: | ---: | ---: |
 | Training | 1,000,000 | 1,000,000 | 0 |
 | Testing | 697,851 | 632,151 | 65,700 |
+| Total | 1,697,851 | 1,632,151 | 65,700 |
 
-The training dataset contains only benign traffic, allowing the autoencoder to learn normal network behavior.
+The first one million observations were used to train the autoencoder. All training observations were benign, allowing the model to learn normal network behavior without using attack classification labels during training.
+
+The remaining observations were used to evaluate the model's ability to detect anomalous traffic.
 
 ## Data Preprocessing
 
-The preprocessing pipeline includes:
+The preprocessing pipeline included:
 
-1. Loading the headerless feature dataset.
-2. Assigning consistent feature names.
-3. Loading binary classification labels.
-4. Verifying that feature and label row counts match.
-5. Applying RobustScaler and MinMaxScaler.
-6. Separating training and testing observations chronologically.
+- Loading the feature and label CSV files.
+- Correcting the header-handling issue identified in the original reference implementation.
+- Verifying that feature rows and classification labels aligned correctly.
+- Applying RobustScaler and MinMaxScaler to normalize the feature values.
+- Preparing the chronological training and testing datasets.
 
-The team corrected a row-alignment issue identified in the original reference implementation by explicitly loading the feature file without a header.
+The scalers were fitted on combined training and testing features without using classification labels. This prevented extreme reconstruction errors caused by out-of-range test values. However, this approach exposes preprocessing to the test feature distribution and should be acknowledged as a methodological limitation.
 
-The final baseline fits the scalers using combined training and testing features to prevent extreme numerical extrapolation. This introduces exposure to the test feature distribution and is acknowledged as a methodological limitation.
+The anomaly threshold was calculated using training reconstruction errors only.
 
 ## Dataset Limitations
 
-The processed feature dataset does not contain raw source or destination IP addresses, MAC addresses, or packet-level identifiers.
+One of the most significant findings of this project was the overlap between benign and malicious traffic during the attack period.
 
-Additionally, benign traffic occurring during the attack period exhibits statistical similarities to malicious traffic. This overlap makes distinguishing the two classes difficult for the evaluated models.
+Because the training dataset contained only benign traffic occurring before the attack, the autoencoder was not exposed to benign traffic occurring alongside malicious activity.
 
-## Relevant Files
+Consequently, some legitimate network traffic during the attack period produced reconstruction errors similar to those of actual attacks. This contributed to the elevated false-positive rate observed during testing.
 
-- `src/ingestion/kitsune.py`
-- `config/config.yaml`
-- `scripts/download_kitsune.sh`
+Additionally, the processed dataset does not contain raw source IP addresses, destination IP addresses, or MAC addresses. This limits the ability to investigate individual network entities or aggregate observations by device identity.
+
+## Previous Dataset Considerations
+
+NSL-KDD, CIC-DoS2017, and ODDS were considered during earlier coursework or project planning.
+
+However, the final reproduction and improvement experiments focused exclusively on the Kitsune OS Scan dataset.
+
+Results from previous datasets are not included in the final Kitsune performance evaluation.
+
+## Related Documentation
+
+- [Kitsune Replication Report](https://github.com/Githuber1738/CIS-3370/blob/main/Kitsune_Replication.md)
+- [Kitsune Improvement Report](https://github.com/Githuber1738/CIS-3370/blob/main/Kitsune_Improvement.md)
+- [Model Architecture](https://github.com/Githuber1738/CIS-3370/wiki/Model-Architecture)
+- [Results](https://github.com/Githuber1738/CIS-3370/wiki/Results)
+- [Home](https://github.com/Githuber1738/CIS-3370/wiki)
